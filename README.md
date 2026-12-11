@@ -24,7 +24,7 @@ Claude Code を何本も並べて、Web アプリと X・YouTube の発信をま
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nobunosuke/nobunosuke/main/assets/stack-dark.svg">
-  <img alt="TypeScript, React, Astro, Tailwind CSS, Node.js, Go, Python, SQLite, Cloudflare, Google Cloud, Terraform, GitHub Actions, Claude" src="https://raw.githubusercontent.com/nobunosuke/nobunosuke/main/assets/stack-light.svg" width="100%">
+  <img alt="TypeScript, React, Astro, Tailwind CSS, Node.js, Go, Python, SQLite, Cloudflare, Google Cloud, Terraform, GitHub Actions" src="https://raw.githubusercontent.com/nobunosuke/nobunosuke/main/assets/stack-light.svg" width="100%">
 </picture>
 
 ### Contributions
