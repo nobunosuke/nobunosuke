@@ -1,0 +1,41 @@
+# 草（contribution）をブロック崩しの SVG にして、github-breakout ブランチに置く。
+# README はそのブランチの raw URL を読む。main の履歴を汚さないよう、絵は別ブランチに毎回上書きで置く。
+# アクションは乗っ取られても差し替わらないよう、タグでなくコミットで固定している。
+name: breakout
+
+on:
+  schedule:
+    - cron: "17 21 * * *" # 毎朝 06:17 JST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: breakout
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: cyprieng/github-breakout@60c43dca3a1361fbc9fb9bb533b5193296345c4f # v1.2.4
+        with:
+          github_username: ${{ github.repository_owner }}
+
+      - name: 絵だけを github-breakout ブランチに置く
+        run: |
+          mkdir -p /tmp/breakout/images
+          mv output/light.svg /tmp/breakout/images/breakout-light.svg
+          mv output/dark.svg /tmp/breakout/images/breakout-dark.svg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan github-breakout
+          git rm -rf --quiet .
+          cp -r /tmp/breakout/images .
+          git add images
+          git commit --quiet -m "草のブロック崩しを描き直す"
+          git push --force origin github-breakout
