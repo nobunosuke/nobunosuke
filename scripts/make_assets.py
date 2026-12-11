@@ -4,7 +4,8 @@
 アニメは SMIL（<animate> / <set>）で書く。GitHub の README では画像として読まれるので
 JavaScript は動かないが、SMIL のアニメは動く。
 
-使い方: python3 scripts/make_assets.py
+使い方: uv run --with fonttools python3 scripts/make_assets.py
+（フォントは Google Fonts の SpaceGrotesk[wght].ttf と JetBrainsMono[wght].ttf を ~/.cache/nobunosuke-profile/fonts/ に置く）
 """
 
 from pathlib import Path
@@ -19,29 +20,65 @@ LINES = ["Claude Code で遊ぶエンジニア", "X で発信中", "YouTube で�
 TYPE, HOLD, DEL, GAP = 0.09, 1.8, 0.035, 0.35  # 1 文字打つ秒・打ち終わって止まる秒・1 文字消す秒・次までの間
 
 
+FONTS = Path.home() / ".cache/nobunosuke-profile/fonts"  # Google Fonts の TTF（なければ README の手順で取る）
+
+
+def text_path(font_file: str, text: str, size: float, wght: int, tracking: float = 0) -> tuple[str, float]:
+    """文字をフォントの輪郭のパスにする。README の画像は外のフォントを読めないので、字は図形で持つ"""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+
+    font = instantiateVariableFont(TTFont(FONTS / font_file), {"wght": wght})
+    gs, cmap, hmtx = font.getGlyphSet(), font.getBestCmap(), font["hmtx"]
+    k = size / font["head"].unitsPerEm
+    pen, x = SVGPathPen(gs), 0.0
+    for ch in text:
+        g = cmap[ord(ch)]
+        gs[g].draw(TransformPen(pen, (k, 0, 0, -k, x, 0)))
+        x += hmtx[g][0] * k + tracking
+    return pen.getCommands(), x - tracking
+
+
 def header() -> str:
-    """オレンジから紫へのグラデの波に、名前を白抜きで載せる。波はゆっくり揺れる"""
-    h = 200
-
-    def wave(y: int, amp: int, period: float) -> str:
-        # 正弦波を左右に W ずつはみ出して描き、左右に揺らしても端が切れないようにする
-        import math
-        pts = [f"{x:.0f},{y + amp * math.sin(2 * math.pi * x / period):.1f}" for x in range(-W, 2 * W + 1, 10)]
-        return f"M{-W},{h} L" + " L".join(pts) + f" L{2 * W},{h} Z"
-
-    waves = ""
-    for y, amp, per, op, dur, dx in [(148, 12, 430, 0.35, 9, 120), (160, 10, 330, 0.5, 7, -100), (174, 8, 520, 0.9, 11, 90)]:
-        waves += (f'<path d="{wave(y, amp, per)}" fill="url(#w)" opacity="{op}">'
-                  f'<animateTransform attributeName="transform" type="translate" values="0 0;{dx} 0;0 0" '
-                  f'dur="{dur}s" repeatCount="indefinite"/></path>')
+    """裂けた帯が集まる。名前を横に 7 本の帯に裂き、左右から交互に集めて組み上げる。
+    組み上がったあとも、ときどき帯がずれて戻る。帯ごとにシアンとマゼンタの残像が付く"""
+    h, size = 220, 132
+    d, w = text_path("SpaceGrotesk.ttf", "nobunosuke", size, 700, -5)
+    x0, base = (W - w) / 2, 136
+    sub, sw = text_path("JetBrainsMono.ttf", "engineer · claude code · x · youtube", 14, 400, 2.2)
+    # 帯の上下（字の高さにかけて、太さをばらす）
+    cuts = [30, 58, 80, 98, 114, 128, 142, 168]
+    defs, bands = "", ""
+    for j in range(len(cuts) - 1):
+        a, b = cuts[j], cuts[j + 1]
+        side = "l" if j % 2 == 0 else "r"
+        ghost = "#ff2bd6" if j % 2 == 0 else "#00e5ff"
+        defs += f'<clipPath id="nb-b{j}"><rect x="0" y="{a}" width="{W}" height="{b - a}"/></clipPath>'
+        bands += (f'<g clip-path="url(#nb-b{j})"><g class="nb-in nb-{side}" style="animation-delay:{0.15 + j * 0.06:.2f}s">'
+                  f'<g class="nb-j{side}" style="animation-delay:{4 + j * 0.03:.2f}s">'
+                  f'<use href="#nb-n" x="{x0 + 5:.1f}" y="{base}" fill="{ghost}" opacity=".85"/>'
+                  f'<use href="#nb-n" x="{x0:.1f}" y="{base}" fill="#f5f5f7"/></g></g></g>')
+    style = """<style>
+.nb-in{opacity:0;animation:.9s cubic-bezier(.7,0,.2,1) both}
+.nb-l{animation-name:nb-l}.nb-r{animation-name:nb-r}
+.nb-jl,.nb-jr{animation:7s cubic-bezier(.7,0,.2,1) infinite}
+.nb-jl{animation-name:nb-jl}.nb-jr{animation-name:nb-jr}
+.nb-sub{opacity:0;animation:nb-fade .6s 1.1s ease-out both}
+@keyframes nb-l{from{transform:translateX(-180px);opacity:0}1%{opacity:1}to{transform:none;opacity:1}}
+@keyframes nb-r{from{transform:translateX(180px);opacity:0}1%{opacity:1}to{transform:none;opacity:1}}
+@keyframes nb-jl{0%,88%,100%{transform:none}91%{transform:translateX(46px)}94%{transform:translateX(-14px)}}
+@keyframes nb-jr{0%,88%,100%{transform:none}91%{transform:translateX(-46px)}94%{transform:translateX(14px)}}
+@keyframes nb-fade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.nb-in,.nb-sub{animation:none;opacity:1}.nb-jl,.nb-jr{animation:none}}
+</style>"""
+    scan = '<pattern id="nb-sl" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#fff" opacity=".045"/></pattern>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" viewBox="0 0 {W} {h}" role="img" aria-label="nobunosuke">'
-            f'<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>'
-            f'<linearGradient id="w" x1="0" x2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#c4b5fd"/></linearGradient>'
-            f'<clipPath id="c"><rect width="{W}" height="{h}" rx="16"/></clipPath></defs>'
-            f'<g clip-path="url(#c)"><rect width="{W}" height="{h}" fill="url(#g)"/>{waves}</g>'
-            f'<text x="{W / 2}" y="98" text-anchor="middle" fill="#fff" font-family="{SANS}" font-size="64" font-weight="800" '
-            f'letter-spacing="-1">nobunosuke<animate attributeName="opacity" values="0;1" dur="1.2s" fill="freeze"/></text>'
-            f'</svg>\n')
+            f'{style}<defs><path id="nb-n" d="{d}"/>{scan}{defs}<clipPath id="nb-c"><rect width="{W}" height="{h}" rx="14"/></clipPath></defs>'
+            f'<g clip-path="url(#nb-c)"><rect width="{W}" height="{h}" fill="#0b0b12"/>{bands}'
+            f'<path class="nb-sub" d="{sub}" transform="translate({(W - sw) / 2:.1f} 194)" fill="#8b8ba7"/>'
+            f'<rect width="{W}" height="{h}" fill="url(#nb-sl)"/></g></svg>\n')
 
 
 def typing(color: str, cursor: str) -> str:

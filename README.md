@@ -13,7 +13,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nobunosuke/nobunosuke/main/assets/stack-dark.svg">
-    <img alt="TypeScript, React, Astro, Tailwind CSS, Node.js, Go, Python, SQLite, Cloudflare, Google Cloud, Terraform, GitHub Actions" src="https://raw.githubusercontent.com/nobunosuke/nobunosuke/main/assets/stack-light.svg" width="80%">
+    <img alt="Go, Python, Google Cloud, Cloudflare, Terraform, Docker, Supabase, SQLite, Bash, GitHub Actions" src="https://raw.githubusercontent.com/nobunosuke/nobunosuke/main/assets/stack-light.svg" width="70%">
   </picture>
 </p>
 
